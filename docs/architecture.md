@@ -79,6 +79,50 @@ Feature-specific code belongs under its feature. Do not create global
 types, and errors close to the module that owns their meaning. Export a constant
 only when another module needs that concept.
 
+## Frontend architecture
+
+The frontend uses the Next.js App Router with feature-owned modules:
+
+```text
+apps/frontend/src/
+  app/                         route entrypoints, layouts, loading/error boundaries
+    providers/                 application-wide React providers
+  features/<feature>/
+    index.ts                   intentional public API for the feature
+    components/                feature UI
+    hooks/                     feature-owned custom hooks
+    providers/                 feature-scoped React contexts/providers
+    api/                       framework-independent HTTP request functions
+    queries/                   query options and React Query hooks, when used
+    schemas/                   feature-owned runtime schemas
+    types/                     feature-owned types without schemas
+    utils/                     feature-owned pure helpers
+  shared/
+    components/
+    hooks/
+    providers/
+    api/
+    utils/
+apps/frontend/test/
+  unit/
+  integration/
+  e2e/
+  fixtures/
+  mocks/
+```
+
+Create only the folders a feature actually needs. Do not create empty scaffolding.
+
+- `app/` owns URL routing and route composition. Keep `page.tsx`, `layout.tsx`, and route handlers thin; delegate feature behavior to feature modules. Next.js route groups and private folders may organize routes without changing URLs.
+- Feature-specific components, hooks, providers, API functions, schemas, types, and utilities stay with their owning feature. Promote code to `shared/` only when it is genuinely consumed by multiple features and has no feature ownership.
+- Custom hooks live in `hooks/`; provider components and their contexts live in `providers/`. Application-wide providers are composed under `app/providers/`.
+- `api/` contains request/response functions and transport parsing, without React dependencies. `queries/` contains query options and React Query hooks when a query library is used. Avoid ad hoc fetching in component Effects; prefer Server Components for server-side reads and isolate client-side interactivity.
+- Feature `index.ts` files define public module boundaries. Route modules and other features import through the feature's public entrypoint. Use explicit named re-exports, keep implementation imports internal to the feature, and do not re-export unrelated features. Do not create a barrel for every leaf directory by default: add one only when that directory is an intentional public boundary. Never use barrels to bypass layer rules.
+- Frontend tests live only in `apps/frontend/test/`; API tests live only in `apps/api/test/`. Shared-package tests live in that package's `test/`; repository tooling tests live in `scripts/test/`. Keep unit, integration, and E2E tests in their appropriate subdirectories. Tests are not colocated in production source.
+- Test fixtures and mocks live under the corresponding `test/fixtures/` or `test/mocks/` directory. Production source must not contain test fixtures, mocks, or test files.
+
+Next.js does not prescribe a single application architecture. This structure is a repository convention built on its supported App Router organization and colocation model; framework special files remain in `app/`.
+
 ## Shared API contracts
 
 `packages/shared` is the single source of truth for data crossing the API
