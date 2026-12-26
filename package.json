@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "boilerplate": ".",
-    "bun": "^1.4.5",
+    "bun": "^1.5.0",
     "drizzle-orm": "^0.45.4",
     "i": "^0.3.7",
     "pg": "^8.23.1"
