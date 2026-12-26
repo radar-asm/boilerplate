@@ -86,6 +86,26 @@ function hasSourceExtension(fileName: string): boolean {
   return SOURCE_EXTENSIONS.has(fileName.slice(dotIndex));
 }
 
+function collectFiles(dir: string, acc: string[]): void {
+  let entries: string[];
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    if (IGNORED_ENTRIES.has(entry)) {
+      continue;
+    }
+    const fullPath = join(dir, entry);
+    if (statSync(fullPath).isDirectory()) {
+      collectFiles(fullPath, acc);
+      continue;
+    }
+    acc.push(fullPath);
+  }
+}
+
 function collectSourceFiles(dir: string, acc: string[]): void {
   let entries: string[];
   try {
@@ -265,13 +285,9 @@ function inspectAst(
 function inspectFile(filePath: string, rootDir: string): readonly string[] {
   const relPath = relative(rootDir, filePath).replaceAll("\\", "/");
   const content = readFileSync(filePath, "utf8");
-  const placementViolations = [
-    ...inspectTestPlacement(relPath),
-    ...inspectProductionFixtures(relPath),
-  ];
   const emptySourceViolations = inspectEmptySource(content, relPath);
   if (emptySourceViolations.length > 0) {
-    return [...emptySourceViolations, ...placementViolations];
+    return emptySourceViolations;
   }
   const sourceFile = ts.createSourceFile(
     filePath,
@@ -281,7 +297,6 @@ function inspectFile(filePath: string, rootDir: string): readonly string[] {
   );
   const isTest = TEST_PATTERN.test(relPath);
   return [
-    ...placementViolations,
     ...findComments(sourceFile, relPath),
     ...inspectAst(sourceFile, relPath, isTest),
   ];
@@ -289,6 +304,10 @@ function inspectFile(filePath: string, rootDir: string): readonly string[] {
 
 function main(): void {
   const rootDir = process.cwd();
+  const allFiles: string[] = [];
+  for (const root of SCAN_ROOTS) {
+    collectFiles(join(rootDir, root), allFiles);
+  }
   const files: string[] = [];
   for (const root of SCAN_ROOTS) {
     collectSourceFiles(join(rootDir, root), files);
@@ -298,6 +317,13 @@ function main(): void {
     collectPackageManifests(join(rootDir, root), manifests);
   }
   const violations: string[] = [...checkProtectedFiles()];
+  for (const file of allFiles) {
+    const relPath = relative(rootDir, file).replaceAll("\\", "/");
+    violations.push(
+      ...inspectTestPlacement(relPath),
+      ...inspectProductionFixtures(relPath),
+    );
+  }
   for (const manifestPath of manifests) {
     const relPath = relative(rootDir, manifestPath).replaceAll("\\", "/");
     violations.push(
