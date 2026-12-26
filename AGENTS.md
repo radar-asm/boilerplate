@@ -13,7 +13,7 @@
 - Read installed versions from the workspace package manifests and `bun.lock`.
 - Before using version-sensitive Next.js APIs, consult the documentation bundled
   with the installed package at `apps/frontend/node_modules/next/dist/docs/`.
-- The frontend currently uses Next.js 16.5.1 and React 19.2.4. Do not copy examples
+- The frontend currently uses Next.js 16.5.1 and React 19.3.1. Do not copy examples
   for older Next.js or React versions without checking compatibility.
 - Preserve repository instructions if framework tooling updates this file. Review
   generated changes instead of accepting them blindly.
