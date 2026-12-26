@@ -12,6 +12,7 @@ current task. Repository architecture and conventions are defined in
 - `debugging`: evidence-based root-cause investigation.
 - `tdd`: red-green-refactor workflow for behavior changes when appropriate.
 - `testing-best-practices`: test design, coverage, isolation, and useful assertions.
+- `adversarial-quality-workflow`: feature delivery with functional tests, adversarial audit, reproducible findings, fixes, and final verification.
 - `typescript`: TypeScript type safety and project conventions.
 - `security-practices`: trust boundaries and security-sensitive changes.
 - `adr-skill`: recording significant architectural decisions.
