@@ -290,8 +290,8 @@ pyramid percentage as a quota.
 
 ## Tooling and quality checks
 
-The repository currently uses Bun, TypeScript, Next.js 16.5.1, React 19.2.4,
-Zod 4, Drizzle ORM 0.45, and ESLint 10. Treat the workspace manifests and
+The repository currently uses Bun, TypeScript, Bun 1.4.5, TypeScript 6.0.3, Next.js 16.5.1,
+React 19.3.1, Zod 4.6.7, Drizzle ORM 0.45.4, and ESLint 10.16.0. Treat the workspace manifests and
 `bun.lock` as the source of truth for installed versions. Check the installed
 package documentation before using version-sensitive APIs; do not copy examples
 written for a different major or minor version without verifying compatibility.
