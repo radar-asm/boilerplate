@@ -90,6 +90,10 @@ export default defineConfig([
           pattern: "apps/frontend/next.config.ts",
           category: "frontend-config",
         },
+        {
+          pattern: "apps/frontend/src/features/*/index.ts",
+          category: "frontend-feature-public-api",
+        },
         { pattern: "drizzle.config.ts", category: "db-config" },
       ],
       "boundaries/elements": [
@@ -103,7 +107,7 @@ export default defineConfig([
         },
         { type: "api-infra", pattern: "apps/api/infra/**" },
         { type: "api-shared", pattern: "apps/api/shared/**" },
-        { type: "frontend-test", pattern: "apps/frontend/test" },
+        { type: "frontend-test", pattern: "apps/frontend/test/**" },
         { type: "frontend-route", pattern: "apps/frontend/src/app" },
         {
           type: "frontend-feature",
@@ -296,17 +300,15 @@ export default defineConfig([
             {
               from: { element: { type: "frontend-route" } },
               allow: {
-                to: {
-                  element: {
-                    type: [
-                      "frontend-route",
-                      "frontend-feature",
-                      "frontend-entity",
-                      "frontend-shared",
-                      "shared-package",
-                    ],
+                to: [
+                  { element: { type: "frontend-route" } },
+                  { file: { categories: "frontend-feature-public-api" } },
+                  {
+                    element: {
+                      type: ["frontend-entity", "frontend-shared", "shared-package"],
+                    },
                   },
-                },
+                ],
               },
             },
             {
@@ -319,6 +321,7 @@ export default defineConfig([
                       captured: { feature: "{{from.feature}}" },
                     },
                   },
+                  { file: { categories: "frontend-feature-public-api" } },
                   {
                     element: {
                       type: [
@@ -326,6 +329,24 @@ export default defineConfig([
                         "frontend-shared",
                         "shared-package",
                       ],
+                    },
+                  },
+                ],
+              },
+            },
+            {
+              from: { file: { categories: "frontend-feature-public-api" } },
+              allow: {
+                to: [
+                  {
+                    element: {
+                      type: "frontend-feature",
+                      captured: { feature: "{{from.feature}}" },
+                    },
+                  },
+                  {
+                    element: {
+                      type: ["frontend-entity", "frontend-shared", "shared-package"],
                     },
                   },
                 ],
