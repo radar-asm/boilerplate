@@ -385,7 +385,7 @@ For third-party packages, follow the package-import performance guidance in \`ru
 11. **Prefer** `children` / slot props over Context to avoid prop drilling.
 12. **Prefer** granular per-section error boundaries; never rely on data-fetching Effects.
 13. **Always** handle the loading / error / empty trio in data-driven components — see LOADING-STATES.md.
-14. **Always** put a feature file in its kind folder (`components/ hooks/ api/ queries/ schemas/ types/ utils/`, or the project's `GAUNTLET_KIND_FOLDERS`); never at the feature root, never in a top-level `src/components/`.
+14. **Always** put feature implementation files in their kind folder (`components/ hooks/ providers/ api/ queries/ schemas/ types/ utils/`); the only intentional feature-root source file is `index.ts`, the public API. Never create a top-level `src/components/`.
 15. **Prefer** native browser features (dialog, popover, anchor positioning, view transitions) over JS libraries; check the `modern-web-guidance` skill if installed (`npx modern-web-guidance@latest install`).
 
 ## Reference Files
