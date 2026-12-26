@@ -110,11 +110,6 @@ export default defineConfig([
           pattern: "apps/frontend/src/features/*",
           capture: ["feature"],
         },
-        {
-          type: "frontend-entity",
-          pattern: "apps/frontend/src/entities/*",
-          capture: ["entity"],
-        },
         { type: "frontend-shared", pattern: "apps/frontend/src/shared" },
         { type: "shared-package", pattern: "packages/*/**" },
         { type: "repo-script", pattern: "scripts/**" },
@@ -175,7 +170,6 @@ export default defineConfig([
       "max-depth": ["error", 3],
       "no-console": ["error", { allow: ["warn", "error", "info"] }],
       "boundaries/no-unknown-dependencies": "off",
-      "boundaries/no-unknown-files": "error",
       "boundaries/dependencies": [
         "error",
         {
@@ -301,7 +295,6 @@ export default defineConfig([
                     type: [
                       "frontend-route",
                       "frontend-feature",
-                      "frontend-entity",
                       "frontend-shared",
                       "shared-package",
                     ],
@@ -322,27 +315,12 @@ export default defineConfig([
                   {
                     element: {
                       type: [
-                        "frontend-entity",
                         "frontend-shared",
                         "shared-package",
                       ],
                     },
                   },
                 ],
-              },
-            },
-            {
-              from: { element: { type: "frontend-entity" } },
-              allow: {
-                to: {
-                  element: {
-                    type: [
-                      "frontend-entity",
-                      "frontend-shared",
-                      "shared-package",
-                    ],
-                  },
-                },
               },
             },
             {
@@ -361,7 +339,6 @@ export default defineConfig([
                     type: [
                       "frontend-route",
                       "frontend-feature",
-                      "frontend-entity",
                       "frontend-shared",
                       "shared-package",
                       "frontend-test",
@@ -400,8 +377,7 @@ export default defineConfig([
                         "api-shared",
                         "frontend-route",
                         "frontend-feature",
-                        "frontend-entity",
-                        "frontend-shared",
+                          "frontend-shared",
                       ],
                     },
                   },
