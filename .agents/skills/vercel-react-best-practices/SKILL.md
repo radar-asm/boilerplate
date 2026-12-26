@@ -47,7 +47,7 @@ Reference these guidelines when:
 
 ### 2. Bundle Size Optimization (CRITICAL)
 
-- `bundle-barrel-imports` - Import directly, avoid barrel files
+- `bundle-barrel-imports` - Avoid large third-party barrels; use intentional app feature entrypoints
 - `bundle-analyzable-paths` - Prefer statically analyzable import and file-system paths to avoid broad bundles and traces
 - `bundle-dynamic-imports` - Use next/dynamic for heavy components
 - `bundle-defer-third-party` - Load analytics/logging after hydration
