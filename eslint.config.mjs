@@ -339,7 +339,6 @@ export default defineConfig([
                     type: [
                       "frontend-route",
                       "frontend-feature",
-                      "frontend-entity",
                       "frontend-shared",
                       "shared-package",
                       "frontend-test",
@@ -378,8 +377,7 @@ export default defineConfig([
                         "api-shared",
                         "frontend-route",
                         "frontend-feature",
-                        "frontend-entity",
-                        "frontend-shared",
+                          "frontend-shared",
                       ],
                     },
                   },
