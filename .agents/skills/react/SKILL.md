@@ -315,33 +315,60 @@ function Dashboard() {
 
 ## Project Structure
 
-One folder per domain. Inside it, every file lives in the folder named for its kind. Nothing sits at a feature's root, not even an `index.ts`.
+Follow the repository's \`docs/architecture.md\` and \`AGENTS.md\` first. For the standard Next.js App Router boilerplate, use a feature-first structure with responsibility folders:
 
-```
+\`\`\`text
 src/
-  features/destinos/
-    components/   DestinoCard.tsx  DestinoCard.test.tsx
-    hooks/        useGlobe.ts  useGlobe.test.ts       # not query hooks
-    api/          destinos.ts  destinos.test.ts       # fetch + parse, no React
-    queries/      destinos.ts                         # queryOptions, useQuery, useMutation
-    schemas/      destino.ts                          # zod schemas + their z.infer types
-    types/        destino.ts                          # types with no schema
-    utils/        monthFromUrl.ts  monthFromUrl.test.ts
-    test/         fixtures.ts                         # fixtures shared by this feature's tests
-  shared/         same kind folders, for code 2+ features use
-  routes/ or pages/                                   # wherever the router wants them; thin
-```
+  app/                         routes, layouts, loading/error boundaries
+    providers/                 application-wide provider composition
+  features/<feature>/
+    index.ts                   intentional public feature API
+    components/
+    hooks/
+    providers/
+    api/                       framework-independent request functions
+    queries/                   query options and React Query hooks, if used
+    schemas/
+    types/
+    utils/
+  shared/
+    components/
+    hooks/
+    providers/
+    api/
+    utils/
+test/
+  unit/
+  integration/
+  e2e/
+  fixtures/
+  mocks/
+\`\`\`
 
-```
-BAD  features/search/useDismiss.ts            hook at the feature root
-BAD  features/legal/components.test.ts        one test file for many components
-BAD  src/components/DestinoTable.tsx          domain component outside its feature
-BAD  features/destinos/index.ts               barrel: a change behind it reruns every test importing it
-GOOD features/search/hooks/useDismiss.ts
-GOOD features/legal/components/LegalPage.test.tsx
-```
+Create only the folders a feature needs. Feature-specific modules stay inside their feature; promote code to \`shared/\` only when multiple features consume it and it has no single owner.
 
-A test sits next to the file it tests and carries its name; in a project that already keeps tests in `__tests__/`, follow it. A test of a whole flow goes in `src/test/`. Create a kind folder when its first file arrives, not before. Import the file you use, never a folder `index.ts`; the gate fails a repo that has one. Colocate first; move to `shared/` when 2+ features need it.
+- **components/** — feature UI. Keep route files thin and compose feature components from App Router entrypoints.
+- **hooks/** — custom hooks owned by that feature. Shared hooks go in \`shared/hooks/\`. Do not put custom hooks at a feature root.
+- **providers/** — feature-scoped contexts/providers. Application-wide provider composition belongs in \`app/providers/\`; shared providers belong in \`shared/providers/\`.
+- **api/** — request/response functions and transport parsing. Keep this layer independent of React.
+- **queries/** — query options and React Query hooks when a query library is installed. Do not mix transport functions with React hook wrappers.
+- **schemas/**, **types/**, **utils/** — keep schemas, non-schema types, and pure helpers separated by ownership.
+
+Tests and specs live only in the owning \`test/\` directory, never beside production source:
+- Next.js frontend: \`apps/frontend/test/\`
+- API backend: \`apps/api/test/\`
+- Shared workspace package: \`packages/<package>/test/\`
+- Repository tooling: \`scripts/test/\`
+
+Put fixtures and mocks under \`test/fixtures/\` or \`test/mocks/\`. Never add test files, fixture directories, mock directories, or fixture-named files to production source.
+
+### Public module entrypoints
+
+A feature may expose a deliberate public API through \`features/<feature>/index.ts\`. Routes and other features import through that entrypoint; implementation details remain private. Use explicit named re-exports.
+
+Do not create an \`index.ts\` in every leaf directory by default. Add a barrel only when the folder is an intentional public boundary with consumers. Avoid empty barrels, catch-all barrels, circular re-exports, and barrels that re-export other features. Internal modules within one feature may import each other directly. A barrel must never bypass dependency direction.
+
+For third-party packages, follow the package-import performance guidance in \`rules/bundle-barrel-imports.md\`; internal feature entrypoints and huge third-party library barrels are different concerns.
 
 ## Rules
 
