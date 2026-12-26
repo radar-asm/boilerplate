@@ -37,6 +37,8 @@ Follow `docs/architecture.md` as the repository's architecture contract.
 - Frontend uses `app/` for routing and composition, `features/` for
   feature-specific behavior, and `shared/` for generic cross-cutting code.
   There is no separate frontend `entities/` layer.
+- Before adding frontend files, read `apps/frontend/src/README.md` for the concrete
+  App Router starter structure and the intended use of `features/` and `shared/`.
 - Keep frontend features isolated. Shared code must not depend on a feature or
   contain feature-specific business logic.
 - Keep frontend data access behind the existing API boundary; do not connect
