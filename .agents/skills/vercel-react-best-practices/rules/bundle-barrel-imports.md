@@ -1,60 +1,55 @@
 ---
-title: Avoid Barrel File Imports
-impact: CRITICAL
-impactDescription: 200-800ms import cost, slow builds
+title: Use Barrel Files Deliberately
+impact: HIGH
+impactDescription: Avoid large dependency barrels and accidental module-graph expansion
 tags: bundle, imports, tree-shaking, barrel-files, performance
 ---
 
-## Avoid Barrel File Imports
+## Use Barrel Files Deliberately
 
-Import directly from source files instead of barrel files to avoid loading thousands of unused modules. **Barrel files** are entry points that re-export multiple modules (e.g., `index.js` that does `export * from './module'`).
+Barrel files (\`index.ts\`) are useful as **intentional public module boundaries** inside an application. They let a feature expose a stable API without forcing consumers to know its internal folder layout.
 
-Popular icon and component libraries can have **up to 10,000 re-exports** in their entry file. For many React packages, **it takes 200-800ms just to import them**, affecting both development speed and production cold starts.
+\`\`\`ts
+// features/orders/index.ts — explicit public API
+export { OrderList } from "./components/order-list";
+export { useOrders } from "./hooks/use-orders";
+export type { Order, OrderStatus } from "./types/order";
+\`\`\`
 
-**Why tree-shaking doesn't help:** When a library is marked as external (not bundled), the bundler can't optimize it. If you bundle it to enable tree-shaking, builds become substantially slower analyzing the entire module graph.
+\`\`\`ts
+// A route or another feature imports the public API
+import { OrderList } from "@/features/orders";
+\`\`\`
 
-**Incorrect (imports entire library):**
+Keep these constraints:
 
-```tsx
-import { Check, X, Menu } from "lucide-react";
-// Loads 1,583 modules, takes ~2.8s extra in dev
-// Runtime cost: 200-800ms on every cold start
+- Create a feature-root \`index.ts\` only when there are public exports to expose.
+- Re-export named symbols explicitly. Avoid broad \`export *\` chains.
+- Do not re-export another feature's implementation from a feature barrel.
+- Do not import a feature's private files from another feature. Import through its public entrypoint.
+- Keep internal imports within one feature direct when that avoids cycles and unnecessary indirection.
+- Do not create a barrel in every leaf directory automatically. A barrel is a contract, not decoration.
+- Watch for circular dependencies. A barrel must not become a dependency hub.
 
-import { Button, TextField } from "@mui/material";
-// Loads 2,225 modules, takes ~4.2s extra in dev
-```
+### Third-party package barrels are a different problem
 
-**Correct - Next.js 13.5+ (recommended):**
+Large third-party packages may expose thousands of exports from one entrypoint. Importing from those barrels can increase module analysis, dev-server startup, build time, and cold-start costs. This is not a reason to ban small, explicit feature entrypoints in application code.
 
-```js
-// next.config.js - automatically optimizes barrel imports at build time
-module.exports = {
-  experimental: {
-    optimizePackageImports: ["lucide-react", "@mui/material"],
-  },
-};
-```
+For third-party packages:
 
-```tsx
-// Keep the standard imports - Next.js transforms them to direct imports
-import { Check, X, Menu } from "lucide-react";
-// Full TypeScript support, no manual path wrangling
-```
+1. Prefer documented package subpath imports when they are stable and typed.
+2. Use Next.js import optimization for supported large packages when appropriate.
+3. Do not deep-import undocumented internal package paths just to bypass a barrel.
+4. Measure build or dev-server impact before adding optimization configuration.
 
-This is the recommended approach because it preserves TypeScript type safety and editor autocompletion while still eliminating the barrel import cost.
+\`\`\`tsx
+// Fine for a deliberately optimized package with a documented public API
+import { Check, Menu } from "lucide-react";
+\`\`\`
 
-**Correct - Direct imports (non-Next.js projects):**
+Next.js can optimize imports from supported packages, and Turbopack analyzes imports automatically in supported workflows. Avoid assuming every barrel is expensive or that tree-shaking always removes the cost.
 
-```tsx
-import Button from "@mui/material/Button";
-import TextField from "@mui/material/TextField";
-// Loads only what you use
-```
-
-> **TypeScript warning:** Some libraries (notably `lucide-react`) don't ship `.d.ts` files for their deep import paths. Importing from `lucide-react/dist/esm/icons/check` resolves to an implicit `any` type, causing errors under `strict` or `noImplicitAny`. Prefer `optimizePackageImports` when available, or verify the library exports types for its subpaths before using direct imports.
-
-These optimizations provide 15-70% faster dev boot, 28% faster builds, 40% faster cold starts, and significantly faster HMR.
-
-Libraries commonly affected: `lucide-react`, `@mui/material`, `@mui/icons-material`, `@tabler/icons-react`, `react-icons`, `@headlessui/react`, `@radix-ui/react-*`, `lodash`, `ramda`, `date-fns`, `rxjs`, `react-use`.
-
-Reference: [How we optimized package imports in Next.js](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)
+References:
+- [Next.js project structure and organization](https://nextjs.org/docs/app/getting-started/project-structure)
+- [Next.js local development performance](https://nextjs.org/docs/app/guides/local-development)
+- [How Vercel optimized package imports in Next.js](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)
