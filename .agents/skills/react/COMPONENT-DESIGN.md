@@ -331,26 +331,43 @@ const getStatus = (mission: Mission) => {
 
 ## File Organization
 
-One export focus per file. The folder tree is in SKILL.md → Project Structure; this is how files split inside it.
+One export focus per file. Keep files in the responsibility folder owned by their feature. Follow the repository's test-location policy: tests are separate from production source.
 
-```
+\`\`\`text
 features/missions/
+  index.ts
   components/
-    mission-card.tsx          # MissionCard only
-    mission-card.test.tsx     # its test, beside it
-    mission-list.tsx          # MissionList only
+    mission-card.tsx
+  hooks/
+    use-mission-filters.ts
+  providers/
+    mission-provider.tsx
+  api/
+    missions.ts
   queries/
-    use-get-missions.ts       # useGetMissions only
-    use-delete-mission.ts     # useDeleteMission only
+    missions.ts
   schemas/
-    mission-schema.ts         # mission zod schema only
+    mission-schema.ts
   types/
-    mission.ts                # mission types shared across the feature
-```
+    mission.ts
+  utils/
+    format-mission-date.ts
 
-- Types shared across a feature → `types/`. Types used in one file → define inline.
-- Utility used once → inline it. Used 2+ times in a feature → `features/{feature}/utils/`.
-- Utility used across features → `shared/utils/`.
+test/
+  unit/
+    mission-card.test.tsx
+    missions.test.ts
+  fixtures/
+    missions.ts
+\`\`\`
+
+- Custom hooks live in \`hooks/\`; query hooks belong in \`queries/\` when they wrap a query library.
+- API request functions live in \`api/\` and do not import React.
+- Contexts and provider components live in \`providers/\`.
+- Types shared across a feature → \`types/\`. Types used in one file → define inline.
+- Utility used once → inline it. Used by 2+ modules in one feature → \`features/{feature}/utils/\`. Used across features → \`shared/utils/\`.
+- Tests/specs and their fixtures/mocks live only under the app or package's \`test/\` directory. Do not colocate tests or fixtures in production source.
+- A feature's root \`index.ts\` is its public API. Re-export only intended public symbols by name. Do not create barrels automatically for every nested directory or re-export another feature's implementation.
 
 ## Server vs Client Boundaries
 
