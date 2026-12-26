@@ -55,6 +55,17 @@
   forms, API endpoints, persistence, or security-sensitive behavior.
 - Keep changes scoped. Avoid speculative abstractions and unrelated refactors.
 
+## Frontend organization
+
+- Keep the Next.js App Router in `apps/frontend/src/app`; route files compose features and remain thin. Put reusable business/UI code in `src/features/<feature>` or `src/shared`.
+- Organize feature-owned code by responsibility. Create folders only when needed: `components/`, `hooks/`, `providers/`, `api/`, `queries/`, `schemas/`, `types/`, and `utils/`.
+- Custom hooks belong in the owning feature's `hooks/`; cross-feature hooks belong in `shared/hooks/`. Context providers belong in the owning feature's `providers/`; application-wide providers belong in `src/app/providers/`.
+- Keep HTTP request/response functions in `api/` and keep them independent of React. Put TanStack Query options and React query/mutation hooks in `queries/`. Do not fetch from components with ad hoc Effects. Prefer Server Components for server-side data access and keep client boundaries small.
+- Tests and specs must live only in the owning `test/` directory: `apps/frontend/test/`, `apps/api/test/`, `packages/<package>/test/`, or `scripts/test/`. Use `.test.*` or `.spec.*` names. Never put tests in `src/` or beside production modules.
+- Test fixtures and mocks belong under the corresponding `test/fixtures/` (or `test/mocks/`) directory. Never put fixture or mock files/directories in production source.
+- A feature may expose a deliberate public API through `src/features/<feature>/index.ts`. Routes and other features import public exports through that entrypoint; implementation details remain private. Use explicit named re-exports. Do not create empty barrels or giant catch-all barrels, and do not use a barrel to bypass dependency direction. Internal modules within one feature may import each other directly.
+- Do not add folders or barrels before they have a real consumer. Keep the folder tree shallow enough to navigate, but do not flatten distinct responsibilities.
+
 ## Change Discipline
 
 - State acceptance criteria before implementation for non-trivial tasks.
