@@ -1,39 +1,54 @@
 ---
 name: tdd
-description: Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
+description: Test-driven development using a red-green-refactor loop. Use when a behavior change benefits from test-first implementation or when the user explicitly requests TDD.
 ---
 
 # Test-Driven Development
 
-TDD is the red → green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, and the rules of the loop. Every section applies on every cycle: consult them before and during the loop, not after.
+TDD is a workflow for discovering and verifying behavior through small,
+observable steps. Use it when it improves feedback and confidence; do not turn
+the process into a ceremony that blocks straightforward changes.
 
-When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
+## Choose the test boundary
 
-## What a good test is
+Identify the public behavior or contract that should remain correct. Prefer
+existing public interfaces and meaningful integration boundaries over private
+implementation details.
 
-Tests verify behavior through public interfaces, not implementation details. Code can change entirely; tests shouldn't. A good test reads like a specification: "user can checkout with valid cart" tells you exactly what capability exists, and it survives refactors because it doesn't care about internal structure.
+You do not need user approval for every test seam. Ask only when the expected
+behavior, public contract, or ownership boundary is genuinely ambiguous or
+when choosing a seam would materially change the design.
 
-See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking guidelines.
+Before writing a test:
+- Inspect the existing implementation and tests.
+- Check relevant ADRs and domain terminology when present.
+- Determine what observable behavior should fail before the fix and pass after it.
+- Use the repository's installed test runner and conventions.
 
-## Seams: where tests go
+## Red-green-refactor
 
-A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
+1. **Red:** add one focused test that demonstrates the missing or incorrect
+   behavior. Confirm that it fails for the expected reason.
+2. **Green:** make the smallest implementation change that satisfies the test.
+3. **Refactor:** improve the code while keeping the test green. Refactoring is
+   allowed after behavior is covered; it is not forbidden from the workflow.
+4. Repeat for the next meaningful behavior.
 
-**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+Work in vertical slices. Avoid writing a large batch of tests for behavior that
+has not yet been understood or implemented.
 
-Ask: "What's the public interface, and which seams should we test?" Give each proposed seam a one-line note on what it catches and what it misses.
+## Test quality
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), call the Skill tool with "codebase-design" for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
+- Test externally observable behavior, not private method calls or incidental
+  implementation structure.
+- Keep expected values independent from the implementation.
+- Mock external boundaries when necessary; avoid mocking the system under test.
+- Ensure mocks reflect the real dependency contract.
+- Cover relevant failure paths and edge cases without attempting to test every
+  theoretical input.
+- Do not add redundant tests that provide no additional confidence.
 
-## Anti-patterns
+## Finish
 
-- **Implementation-coupled**: mocks internal collaborators, tests private methods, or verifies through a side channel (querying the database instead of using the interface). The tell: the test breaks when you refactor but behavior hasn't changed.
-- **Tautological**: the assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction and can never disagree with the code. Expected values must come from an independent source of truth: a known-good literal, a worked example, the spec.
-- **Mock drift**: a boundary mock returns, raises or writes something the real dependency never would, so the test passes against behaviour that doesn't exist. Take the mock's behaviour from an independent source of truth too: a recorded response, the dependency's docs or types, a contract test.
-- **Horizontal slicing**: writing all tests first, then all implementation. Bulk tests verify _imagined_ behavior: you test the _shape_ of things rather than user-facing behavior, the tests go insensitive to real changes, and you commit to test structure before understanding the implementation. Work in **vertical slices** instead: one test → one implementation → repeat, each test a **tracer bullet** that responds to what the last cycle taught you.
-
-## Rules of the loop
-
-- **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
-- **One slice at a time.** One seam, one test, one minimal implementation per cycle.
-- **Refactoring is not part of the loop.** It belongs to the review stage (see the `code-review` skill), not the red → green implementation cycle.
+Run the focused test and relevant repository checks. Inspect the diff, update
+callers and fixtures affected by the change, and report checks that were not run.

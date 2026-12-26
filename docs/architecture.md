@@ -1,4 +1,9 @@
-# Architecture
+# Architecture and Engineering Standards
+
+This document is the repository's normative architecture contract. Skills provide
+task-specific procedures and examples; they must remain consistent with this
+document. Tooling may automate selected checks, but an automated rule is not a
+reason to preserve a convention that conflicts with this architecture.
 
 ## Workspace boundaries
 
@@ -7,15 +12,14 @@ This repository is a Bun-managed TypeScript monorepo:
 - `apps/api`: HTTP transport, application use cases, domain rules, infrastructure,
   and validated runtime configuration.
 - `apps/frontend`: Next.js App Router application.
-- `packages/shared`: versioned-at-source contracts intentionally consumed by both
-  the API and frontend. It contains transport schemas, DTOs, and inferred wire types.
-- `scripts`: repository tooling and executable architecture policies.
+- `packages/shared`: contracts intentionally consumed by both the API and frontend.
+- `scripts`: repository tooling and executable policies.
 
-Do not put every type in `packages/shared`. A type belongs there only when it is
-part of a contract crossing an application boundary. Persistence records, domain
-entities, repository models, and internal function types stay with their owner.
+A type belongs in `packages/shared` only when it crosses an application boundary.
+Persistence records, domain entities, repository models, and internal function
+types stay with their owner. Do not turn shared packages into dumping grounds.
 
-## API architecture
+## Backend architecture
 
 The API uses feature-oriented modules with explicit Clean Architecture boundaries:
 
@@ -23,10 +27,11 @@ The API uses feature-oriented modules with explicit Clean Architecture boundarie
 apps/api/
   application/
     errors/
-    health/
+    <feature>/
     ports/
   domain/
     <feature>/
+    shared/
   http/
     <feature>/
     error-handler.ts
@@ -42,24 +47,20 @@ apps/api/
   index.ts
 ```
 
-### Responsibilities
+### Responsibilities and dependency direction
 
 - **HTTP** owns routes, controllers, request parsing, HTTP status codes, and
   serialization. It translates transport input into application calls and
   application results into HTTP responses.
 - **Application** owns use cases, orchestration, application-level errors, and
-  ports required by use cases. It coordinates domain behavior; it does not know
-  about HTTP, SQL, Bun, or concrete infrastructure.
-- **Domain** owns feature business rules, entities, value objects, and
-  domain-specific errors. It must not import HTTP, application, infrastructure,
-  database libraries, or runtime APIs.
+  ports required by use cases. It coordinates domain behavior without depending
+  on HTTP transport or concrete infrastructure.
+- **Domain** owns business rules, entities, value objects, and domain errors.
+  It must not depend on outer layers, database libraries, or runtime APIs.
 - **Infrastructure** implements application ports and contains I/O adapters:
   database repositories, external API clients, queues, and logging transports.
-  It may depend on application contracts and domain types, never on HTTP.
 - **Composition root** (`apps/api/index.ts`) wires concrete infrastructure,
   application services, HTTP routes, and validated configuration.
-
-Dependency direction:
 
 ```text
 HTTP ───────> Application ───────> Domain
@@ -67,38 +68,132 @@ HTTP ───────> Application ───────> Domain
                   |                  |
 Infrastructure ───┘──────────────────┘
 
-Composition root wires the concrete implementations.
+Composition root wires concrete implementations.
 ```
 
-HTTP must call application use cases rather than importing domain services
-directly. Infrastructure implements ports declared by application. Domain is
-the innermost layer and has no dependency on outer layers.
+HTTP calls application use cases rather than importing domain services directly.
+Infrastructure implements ports declared by application. Domain is the innermost
+layer and has no dependency on outer layers.
 
-Feature-specific code belongs under its feature. Do not create global
-`constants.ts`, `types.ts`, or `errors.ts` dumping grounds. Keep constants,
-types, and errors close to the module that owns their meaning. Export a constant
-only when another module needs that concept.
+Keep feature-specific code with its owning feature. Avoid global
+`constants.ts`, `types.ts`, or `errors.ts` dumping grounds. Keep concepts close
+to the module that owns their meaning.
+
+## Frontend architecture
+
+The frontend uses a deliberately small `features + shared` structure. It does
+not adopt full Feature-Sliced Design and does not introduce a separate
+`entities` layer.
+
+```text
+apps/frontend/src/
+  app/
+    <route>/
+      page.tsx
+      layout.tsx
+  features/
+    <feature>/
+      components/
+      hooks/
+      contexts/
+      providers/
+      services/
+      types/
+      utils/
+      index.ts (only when a deliberate public entry point is useful)
+  shared/
+    components/
+      ui/
+    hooks/
+    contexts/
+    providers/
+    lib/
+    types/
+    utils/
+```
+
+Create only the directories a feature actually needs. This tree describes
+available organizational options, not a requirement to create empty folders.
+
+### Responsibilities
+
+- **`app/`** owns Next.js routing files, layouts, route metadata, loading and
+  error boundaries, and composition of feature-level UI. Keep route files thin;
+  move substantial behavior and feature UI into the owning feature.
+- **`features/<feature>/`** owns feature-specific components, hooks, context,
+  providers, services, types, and utilities. A feature should be understandable
+  without navigating through unrelated feature folders.
+- **Feature isolation** is the default: do not import implementation details from
+  another feature. If two features genuinely need the same capability, first
+  determine whether it is a generic shared capability or whether the domain
+  boundary is wrong. Do not create cross-feature dependency graphs by default.
+- **`shared/`** owns generic UI primitives and cross-cutting, domain-neutral
+  utilities, hooks, contexts, providers, and libraries. It must not contain
+  feature-specific business logic or depend on a feature.
+- **Hooks** live in a feature's `hooks/` directory or in `shared/hooks/` when
+  genuinely cross-cutting. Do not put custom hooks in `components/`.
+- **Contexts** are declared in `contexts/`; provider components live in
+  `providers/`. A small feature may keep a trivial context/provider together
+  until separation improves clarity.
+- **UI primitives** belong in `shared/components/ui/`. Components that express
+  business concepts or feature behavior stay inside their feature.
+- **Server Components** are the default. Add `"use client"` only at the smallest
+  boundary that needs browser APIs, state, effects, or event handlers.
+- **Data access** follows the existing API boundary. Frontend Server Components
+  and Server Actions may call server-side API/service modules, but must not
+  connect directly to the database or import backend infrastructure.
+- **Barrel files** are optional. Do not add `index.ts` files mechanically; use
+  direct imports unless a deliberate public entry point improves the module API.
+
+Do not create a new architectural layer, global registry, or shared abstraction
+without a concrete use case. Prefer a clear feature-local implementation over
+premature generalization.
 
 ## Shared API contracts
 
-`packages/shared` is the single source of truth for data crossing the API
-boundary:
+`packages/shared` is the source of truth for data crossing the API boundary:
 
-- Zod schemas for request/response payloads that are shared.
-- DTO and response types inferred from those schemas.
-- API error-code vocabulary and the standard problem-details contract.
+- Zod schemas for shared request and response payloads.
+- DTOs and response types inferred from those schemas.
+- API error-code vocabulary and standard problem-details contracts.
 
-The frontend should infer types from these contracts instead of redeclaring
-backend response shapes. The API validates incoming external data at the
-transport boundary. Internal domain types are not exported merely to avoid
-writing a separate DTO. `apps/api/shared` is reserved for backend-only
-cross-cutting primitives; it is not a second contract package.
+The frontend consumes these contracts instead of redeclaring backend response
+shapes. The API validates incoming external data at the transport boundary.
+Internal domain types are not exported merely to avoid writing a separate DTO.
+`apps/api/shared` is reserved for backend-only cross-cutting primitives; it is
+not a second contract package.
+
+## Naming conventions
+
+Naming should communicate meaning from the perspective of the caller or consumer.
+Use `.agents/skills/naming-conventions/SKILL.md` as the detailed naming guide.
+
+- Functions use a meaningful verb + noun in camelCase.
+- Boolean names communicate predicates with prefixes such as `is`, `has`,
+  `can`, or `should`.
+- Variables use descriptive nouns; collections are plural and iteration values
+  are singular. Short names are acceptable for small, local scopes.
+- Constants use `UPPER_SNAKE_CASE` only for genuinely fixed configuration or
+  finite vocabularies; ordinary values remain camelCase.
+- React components use PascalCase. Event props use `on<Event>`; internal event
+  handlers use `handle<Event>`. Custom hooks use `use<Name>` only when they
+  actually follow the Hooks rules.
+- Project-authored source files and directories use kebab-case; framework-required names such as `page.tsx` and `layout.tsx` are exceptions. Prefer descriptive filenames over
+  generic names such as `utils.ts`, `helpers.ts`, or indiscriminate
+  `index.ts` files.
+- REST resources use plural kebab-case nouns. HTTP methods express CRUD actions;
+  non-CRUD operations use an explicit action subresource. Keep route nesting
+  shallow and use one casing convention consistently per API.
+
+These conventions guide code review. Do not try to enforce semantic naming quality
+with brittle regular expressions; automated checks should target only patterns
+that can be verified reliably.
 
 ## HTTP response conventions
 
 ### Success
 
-All successful JSON responses use one envelope:
+Successful JSON responses use one envelope:
 
 ```json
 {
@@ -128,10 +223,10 @@ with a stable `code` extension:
 ```
 
 The `status` field mirrors the HTTP status because RFC 9457 defines it as part
-of the problem-details document. `error-handler.ts` is the only place that
+of the problem-details document. `error-handler.ts` is the single place that
 maps application errors to HTTP status codes and public error payloads.
-Unexpected errors always become a generic 500 response; internal messages and
-stack traces must not be sent to clients.
+Unexpected errors become a generic 500 response; internal messages and stack
+traces must not be sent to clients.
 
 Use `ApplicationError` for expected application failures. Domain-specific
 errors remain in their owning feature and are translated by an application
@@ -140,71 +235,78 @@ error responses inside routes.
 
 ## Logging and observability
 
-Use the `Logger` application port. The current infrastructure adapter emits
-one JSON object per line to stdout/stderr with timestamp, level, environment,
-message, and structured context. HTTP requests record method, path, status,
+Use the `Logger` application port in API code. The infrastructure adapter emits
+structured JSON logs to stdout/stderr. HTTP requests record method, path, status,
 and duration. Errors are serialized centrally; stack traces are emitted only
 in development.
 
-Do not use `console.log`, `console.info`, or ad hoc error output in API code.
-The logger is deliberately an adapter: containers and hosting platforms can
-collect the JSON stream without coupling application code to a vendor.
-This provides structured logs, not distributed tracing or metrics. Add
-OpenTelemetry or a managed telemetry exporter only when the deployment needs
-those signals; do not pretend that logging alone is full observability.
+Do not write ad hoc console output in API routes or application code. Logging
+is not distributed tracing or metrics; add telemetry exporters only when the
+deployment requires those signals.
 
-## Constants and magic strings
+## Constants and finite vocabularies
 
-- Use named constants for finite vocabularies: statuses, roles, event names,
-  error codes, and protocol states. For example:
+Use named constants or typed schemas for finite vocabularies such as statuses,
+roles, event names, error codes, and protocol states. Derive union types from
+`as const` objects, tuples, or schemas rather than maintaining duplicate
+handwritten unions.
 
-  ```ts
-  export const ORDER_STATUS = {
-    PENDING: "pending",
-    CONFIRMED: "confirmed",
-    CANCELLED: "cancelled",
-  } as const;
+Keep values near the feature or contract that owns them. Do not replace every
+string literal with a constant: human-readable copy, URLs, schema messages, and
+one-off values are not automatically dictionaries. Choose explicit constants
+when they improve consistency or prevent drift.
 
-  export type OrderStatus = (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS];
-  ```
+## Code structure and complexity
 
-- Derive union types from `as const` objects or tuples rather than maintaining
-  a separate handwritten union.
-- Keep constants in the owning feature or shared contract package when they
-  cross the API boundary.
-- Direct string-literal equality comparisons are rejected by the custom ESLint
-  rule. A `typeof value === "string"` type guard is explicitly allowed.
-- Do not replace every string literal with a constant. Human-readable copy,
-  URLs, schema messages, and one-off values are not automatically dictionaries.
+Responsibility, cohesion, readability, and change locality matter more than
+arbitrary line counts. There are no universal file-size or function-size limits.
 
-## Deterministic quality gates
+Treat growing complexity as a signal to review, not an automatic instruction to
+split. Consider extraction when a unit has multiple reasons to change, mixes
+unrelated concerns, hides meaningful behavior, or is difficult to test. Do not
+split code solely to satisfy a numeric threshold.
 
-`bun run verify` is the handoff gate. It builds applications, runs the
-repository guard, formatting, lint, type checks, and tests.
+Prefer duplication over a premature abstraction when similar code has different
+intent. Consider shared abstractions when repeated behavior has the same meaning
+and is expected to change for the same reason. Avoid boolean/mode parameters
+that make one abstraction serve unrelated use cases.
 
-- ESLint boundaries enforce allowed layer dependencies.
-- Architecture policy tests include negative fixtures proving forbidden
-  dependencies and magic-string comparisons fail.
-- The repository guard rejects empty TypeScript source files and malformed or
-  incomplete workspace package manifests.
-- Strict TypeScript options, Zod boundary validation, and explicit return types
-  reduce implicit contracts.
-- No test skipping/focusing, ignored type errors, or lint bypasses.
+Use early returns and keep nesting understandable, but do not contort code to
+satisfy a fixed nesting or branch count. A function may have several parameters
+when that is the clearest representation of its contract; introduce an options
+object when it improves readability or extensibility, not merely to meet a cap.
 
-A new layer or dependency direction must update the architecture documentation,
-ESLint boundaries, and a negative policy test in the same change.
+## Tests
 
-## Established conventions and references
+Tests may live beside the code they cover or in a domain-appropriate `test/`
+directory. Choose placement that keeps ownership clear and avoids awkward
+production imports. Test through public behavior and meaningful boundaries;
+do not require every module to have a test file.
 
-- [Clean Architecture — Robert C. Martin](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html):
-  dependency direction and separation of policy from details.
-- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457): standard HTTP problem details.
-- [Zod documentation](https://zod.dev/): runtime schemas and inferred TypeScript types.
-- [ESLint custom rules](https://eslint.org/docs/latest/extend/custom-rules):
-  AST-based enforcement for repository-specific conventions.
-- [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries):
-  executable module-boundary constraints.
-- [Bun HTTP server](https://bun.sh/docs/runtime/http/server): API runtime and route handling.
+Prefer focused unit tests for isolated logic, integration tests for real
+collaborations and persistence, and end-to-end tests for critical user journeys.
+The proportions depend on the system and risk; do not treat a fixed testing
+pyramid percentage as a quota.
 
-When an established standard fits, adopt it and document the link. Introduce a
-custom convention only where the standard does not cover the repository's needs.
+## Tooling and quality checks
+
+The repository currently uses Bun, TypeScript, Bun 1.4.5, TypeScript 6.0.3, Next.js 16.5.1,
+React 19.3.1, Zod 4.6.7, Drizzle ORM 0.45.4, and ESLint 10.16.0. Treat the workspace manifests and
+`bun.lock` as the source of truth for installed versions. Check the installed
+package documentation before using version-sensitive APIs; do not copy examples
+written for a different major or minor version without verifying compatibility.
+
+Run the repository's available checks that are relevant to the change. Report
+which commands actually ran and their results. Tooling is an implementation of
+selected safeguards, not the definition of the architecture. If an automated
+rule conflicts with this document or blocks a reasonable implementation,
+document the mismatch rather than distorting the design to satisfy the rule.
+
+## References
+
+- [Clean Architecture — Robert C. Martin](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
+- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
+- [Zod documentation](https://zod.dev/)
+- [Next.js documentation](https://nextjs.org/docs)
+- [React documentation](https://react.dev/)
+- [Bun documentation](https://bun.sh/docs)

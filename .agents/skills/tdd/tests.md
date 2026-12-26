@@ -29,9 +29,8 @@ Characteristics:
 ```typescript
 // BAD: Tests implementation details
 test("checkout calls paymentService.process", async () => {
-  const mockPayment = jest.mock(paymentService);
-  await checkout(cart, payment);
-  expect(mockPayment.process).toHaveBeenCalledWith(cart.total);
+  // The test is coupled to an internal collaborator instead of the checkout contract.
+  expect(paymentService.process).toHaveBeenCalledWith(cart.total);
 });
 ```
 
