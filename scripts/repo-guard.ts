@@ -6,6 +6,8 @@ import { env } from "../apps/api/env";
 import {
   inspectEmptySource,
   inspectPackageManifest,
+  inspectProductionFixtures,
+  inspectTestPlacement,
 } from "./repo-guard-policies";
 
 const PROTECTED_PATHS = ["tsconfig.json", ".husky/", ".github/"] as const;
@@ -16,7 +18,7 @@ const IGNORED_ENTRIES = new Set([
   "dist",
   "next-env.d.ts",
 ]);
-const SCAN_ROOTS = ["apps", "packages"] as const;
+const SCAN_ROOTS = ["apps", "packages", "scripts"] as const;
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 const TEST_PATTERN = /\.(test|spec)\.(ts|tsx|mts|cts)$/;
 const FORBIDDEN_TEST_MODIFIERS = new Set(["only", "skip", "todo"]);
@@ -263,9 +265,13 @@ function inspectAst(
 function inspectFile(filePath: string, rootDir: string): readonly string[] {
   const relPath = relative(rootDir, filePath).replaceAll("\\", "/");
   const content = readFileSync(filePath, "utf8");
+  const placementViolations = [
+    ...inspectTestPlacement(relPath),
+    ...inspectProductionFixtures(relPath),
+  ];
   const emptySourceViolations = inspectEmptySource(content, relPath);
   if (emptySourceViolations.length > 0) {
-    return emptySourceViolations;
+    return [...emptySourceViolations, ...placementViolations];
   }
   const sourceFile = ts.createSourceFile(
     filePath,
@@ -275,6 +281,7 @@ function inspectFile(filePath: string, rootDir: string): readonly string[] {
   );
   const isTest = TEST_PATTERN.test(relPath);
   return [
+    ...placementViolations,
     ...findComments(sourceFile, relPath),
     ...inspectAst(sourceFile, relPath, isTest),
   ];
