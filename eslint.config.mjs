@@ -383,6 +383,7 @@ export default defineConfig([
                     type: [
                       "frontend-route",
                       "frontend-feature",
+                      "frontend-feature-public-api",
                       "frontend-entity",
                       "frontend-shared",
                       "shared-package",
