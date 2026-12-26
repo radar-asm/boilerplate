@@ -1,96 +1,63 @@
 ---
 name: code-structure
-metadata:
-  gate-paths: "**/*"
-description: "MUST USE when creating or editing any code file in any language — deciding how to split files, functions, classes, and modules, or whether to extract a shared helper, base class, or utility from duplicated code. Enforces the Single Responsibility Principle (one reason to change, file/function size limits, separation of concerns) and Avoid-Hasty-Abstractions (AHA / Rule of Three — prefer duplication over the wrong abstraction)."
+description: Use when creating, editing, splitting, or reviewing modules, functions, classes, or abstractions. Focuses on cohesion, responsibility, change locality, and avoiding premature abstractions.
 ---
 
-# Code Structure — Responsibility & Abstraction
+# Code Structure
 
-Two complementary disciplines decide how code is shaped. They pull in opposite directions, and good structure is the balance between them:
+Structure code around **responsibility and intent**, not arbitrary size or visual similarity.
 
-- **Single Responsibility (SRP)** — _when to split_. One unit, one job, one reason to change.
-- **Avoid Hasty Abstractions (AHA)** — _when not to extract_. Duplication is cheap; the wrong abstraction is expensive.
+## Core principles
 
-The synthesis: **split on responsibility, never on shape or line count alone.** SRP tells you to separate two jobs that happen to sit in one file; AHA tells you not to merge two blocks that merely look alike.
+- **Single responsibility:** a module should have a coherent purpose and a small number of related reasons to change.
+- **AHA (Avoid Hasty Abstractions):** duplication is often cheaper than coupling callers through the wrong abstraction.
+- **Locality:** keep behavior, types, validation, and tests near the feature or module that owns them.
+- **Explicit boundaries:** separate business rules from I/O and transport concerns where that separation improves testability and change isolation.
+- **Pragmatism:** do not add layers, interfaces, wrappers, or helpers without a concrete benefit.
 
-## Quick Reference — When to Load What
+## Deciding whether to split
 
-| Working on…                                                         | Read                     |
-| ------------------------------------------------------------------- | ------------------------ |
-| Splitting a file/function/class, separating concerns, file size     | SINGLE-RESPONSIBILITY.md |
-| Tempted to extract a helper/base class/utility from duplicated code | AVOID-ABSTRACTIONS.md    |
+Split a unit when it combines unrelated responsibilities, serves different actors, hides distinct policies, or becomes difficult to understand, test, or change safely.
 
-## Hard Limits
+Do not split solely because a file or function crossed a line count. Size, nesting, parameter count, and branching are review signals—not universal limits. A cohesive unit can be longer than a small but fragmented design.
 
-Concrete, enforceable thresholds. Crossing one is a signal to split — not an automatic split, but a prompt to check for a second responsibility.
+Before splitting, identify:
+1. Which responsibilities change for different reasons?
+2. Which behavior belongs to the same feature or module?
+3. Does extraction improve naming, testability, or change locality?
+4. Does it add indirection or make the call flow harder to follow?
 
-| Metric                | Max                                                           | Action                             |
-| --------------------- | ------------------------------------------------------------- | ---------------------------------- |
-| File length           | 200 lines, or `GAUNTLET_MAX_LINES` in `.claude/gauntlet.conf` | Split into smaller modules         |
-| Function/method body  | 30 lines                                                      | Extract helpers                    |
-| Function parameters   | 3                                                             | Use an options/config object       |
-| Nesting depth         | 3 levels                                                      | Early returns or extracted helpers |
-| Cyclomatic complexity | 5 branches                                                    | Simplify or split                  |
-| Class dependencies    | 5 imports                                                     | The class knows too much — split   |
+See `SINGLE-RESPONSIBILITY.md` when evaluating cohesion and `AVOID-ABSTRACTIONS.md` before extracting shared behavior.
 
-## The Split Test (SRP)
+## Deciding whether to abstract
 
-Describe the unit in one sentence. If you need **"and"**, it has more than one responsibility.
+Do not extract code merely because two blocks look alike.
 
-```
-"fetches the orders"                              → one job
-"fetches the orders AND formats them for export"  → two jobs — split
-```
+A shared abstraction is useful when callers share the same intent, invariant, and reason to change. Keep separate implementations when similar code represents different domain behavior or is likely to evolve independently.
 
-A unit has **one reason to change** when it serves one actor. If the business team and the ops team would both edit the same file for unrelated reasons, that file has two responsibilities. See SINGLE-RESPONSIBILITY.md for separation of concerns (computation vs side effects, query vs command, policy vs mechanism).
+Warning signs include:
+- A generic name that does not express domain intent.
+- Boolean or mode parameters that make one helper serve unrelated use cases.
+- A shared module that imports feature-specific behavior.
+- A helper that adds indirection without hiding meaningful complexity or enabling reuse.
 
-## The Extraction Test (AHA)
+The Rule of Three is a heuristic, not a gate: two occurrences may already represent a real shared concept, and three occurrences may still be unrelated. Use intent and expected change together to decide.
 
-Similar-looking code is **not** a reason to extract. Before pulling out a shared helper, all of these must hold:
+## Function design
 
-1. The pattern appears **3+ times** with _identical intent_ — not just identical shape.
-2. You can name it for **what** it does, not **how** (`calculateTax`, not `processWithFlags`).
-3. **No caller needs a boolean or mode parameter** to bend it to their case.
-4. All callers would break together, for the same reason, if the logic were wrong.
+- Prefer clear control flow and early returns where they improve readability.
+- Keep one level of abstraction per function when practical.
+- Separate side effects from pure computation when doing so makes behavior easier to reason about or test.
+- Use an options object when it makes a multi-parameter contract clearer—not to satisfy a numeric cap.
+- Do not extract trivial single-use helpers automatically. Extract them when the name clarifies intent or the helper isolates meaningful complexity.
 
-```python
-# BAD: extracted on shape — a flag now leaks caller-specific behavior
-def send(user, kind):
-    if kind == "welcome": ...
-    elif kind == "reset": ...
+## File and module organization
 
-# GOOD: two purpose-named functions; duplication is a vocabulary, not debt
-def send_welcome(user): ...
-def send_password_reset(user): ...
-```
+- Organize code around the owning feature or domain, following `docs/architecture.md`.
+- Keep implementation details private unless another module has a real need for them.
+- Avoid global dumping grounds such as generic `utils`, `types`, or `constants` modules.
+- Do not add barrel files mechanically; expose deliberate public entry points only.
 
-**Every boolean parameter hides two functions in a trench coat.** If extraction needs a flag, you found two functions, not one abstraction. See AVOID-ABSTRACTIONS.md for the failure pattern and how to undo a wrong abstraction.
+## Review question
 
-## When NOT to Split
-
-The two forces meet here. Keep code together when:
-
-- Two things **always change together** and serve the same actor (verify with `git log`, not vibes).
-- Splitting would add indirection with no testability gain.
-- The unit is under ~30 lines and reads clearly as-is.
-- Code is merely _coincidentally_ similar — same shape, different intent. Leave it duplicated.
-
-## Rules
-
-1. **Describe a unit in one sentence without "and"** — if you can't, it has two jobs; split it.
-2. **Separate computation from side effects**, and queries from commands (CQS).
-3. **Never exceed the line limit (200, or `GAUNTLET_MAX_LINES` in `.claude/gauntlet.conf`) or 30 lines/function** — split before crossing, not after.
-4. **Never nest deeper than 3 levels** — use early returns.
-5. **Never mix levels of abstraction** in one function.
-6. **Never extract on the second duplication** — wait for the third, and only if intent (not just shape) matches.
-7. **Never add a boolean/mode parameter** to make a shared helper fit a new caller — split into purpose-named functions.
-8. **Never extract a helper used in exactly one place** — unless it keeps a function under the 30-line limit; then name it for its one job.
-9. **Split on responsibility, never on line count or visual similarity alone.**
-10. **Inline a wrong abstraction** before trying to "fix" it with more parameters.
-11. **Don't over-split** — only split when there is a real second responsibility.
-
-## Reference Files
-
-- **SINGLE-RESPONSIBILITY.md** — read before writing a new file, function, class, or module, and when deciding how to split an existing one. The question is "how big may this get?", not "is this already too big?". Covers the hard-limit thresholds, separation of concerns (computation vs side effects, query vs command, policy vs mechanism), one-resource-per-class, levels of abstraction, early returns, pipeline-over-monolith, file organization, the SRP smell tests, and when _not_ to split.
-- **AVOID-ABSTRACTIONS.md** — read when tempted to extract a helper, base class, or shared utility from duplicated code. Covers the Rule of Three, the boolean-flag failure pattern, BAD/GOOD pairs (mode flags, inheritance misuse, single-use helpers, over-generic utilities), shape vs intent, when extraction _is_ correct, and how to undo a wrong abstraction.
+The goal is not the smallest file or the fewest repeated lines. The goal is code whose responsibilities, dependencies, and likely change paths are easy to understand.
