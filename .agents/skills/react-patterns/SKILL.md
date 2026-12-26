@@ -1,6 +1,6 @@
 ---
 name: react-patterns
-description: React 19.2 and Next.js 16 App Router patterns used in this repository. Use when writing or reviewing React components, hooks, server/client boundaries, forms, or component composition.
+description: React 19.3 and Next.js 16 App Router patterns used in this repository. Use when writing or reviewing React components, hooks, server/client boundaries, forms, or component composition.
 metadata:
   origin: ECC
 ---
