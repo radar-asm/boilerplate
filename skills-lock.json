@@ -6,6 +6,34 @@
       "skillPath": "skills/adr-skill/SKILL.md",
       "source": "skillrecordings/adr-skill",
       "sourceType": "github"
+    },
+    "devops-engineer": {
+      "commit": "2a775921812cc1621a104c29adc2a72d0d243b9d",
+      "computedHash": "cb731b6af2b12470a9c99aadc4f0588b6921f8431c99a23d9a1c7282e0ab37ef",
+      "skillPath": "plugin/skills/devops-engineer/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "react-patterns": {
+      "commit": "88e768f5966094ce7ee163d205ce61c0a566ae31",
+      "computedHash": "94cbe8da465b425441563f529cee88f21c5b05ad824fd3b4272d3e9edc326f35",
+      "skillPath": "skills/react-patterns/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "tdd": {
+      "commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+      "computedHash": "bffd3030bb0bf970d839dbff3e643492a45932d2a33e61edc8f193f4f69159a1",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "typescript": {
+      "commit": "8a989aef6f0ce5d820ce88f35bedae4ec660b714",
+      "computedHash": "faa254d481ef927117421aaf2f8cf0bc83d8938df40a9ecada9543c7f59114a3",
+      "skillPath": ".agents/skills/typescript/SKILL.md",
+      "source": "lobehub/lobehub",
+      "sourceType": "github"
     }
   },
   "version": 2
