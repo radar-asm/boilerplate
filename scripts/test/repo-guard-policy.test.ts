@@ -5,7 +5,7 @@ import {
   inspectPackageManifest,
   inspectProductionFixtures,
   inspectTestPlacement,
-} from "./repo-guard-policies";
+} from "../repo-guard-policies";
 
 void describe("repository guard policies", () => {
   void test("rejects empty TypeScript source files", () => {
@@ -51,5 +51,45 @@ void describe("repository guard policies", () => {
       "packages/shared/package.json",
     );
     assert.deepEqual(violations, []);
+  });
+
+  void test("rejects test files outside the owning test directory", () => {
+    assert.equal(
+      inspectTestPlacement("apps/frontend/src/features/orders/order.test.ts").length,
+      1,
+    );
+    assert.equal(
+      inspectTestPlacement("apps/frontend/test/unit/order.test.ts").length,
+      0,
+    );
+    assert.equal(
+      inspectTestPlacement("apps/api/test/integration/health.test.ts").length,
+      0,
+    );
+    assert.equal(
+      inspectTestPlacement("scripts/test/repo-guard.test.ts").length,
+      0,
+    );
+  });
+
+  void test("rejects fixtures and mocks in production source", () => {
+    assert.equal(
+      inspectProductionFixtures(
+        "apps/frontend/src/features/orders/fixtures/orders.ts",
+      ).length,
+      1,
+    );
+    assert.equal(
+      inspectProductionFixtures(
+        "apps/api/domain/orders/order.fixture.ts",
+      ).length,
+      1,
+    );
+    assert.equal(
+      inspectProductionFixtures(
+        "apps/frontend/test/fixtures/orders.ts",
+      ).length,
+      0,
+    );
   });
 });
