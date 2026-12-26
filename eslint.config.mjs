@@ -90,10 +90,6 @@ export default defineConfig([
           pattern: "apps/frontend/next.config.ts",
           category: "frontend-config",
         },
-        {
-          pattern: "apps/frontend/src/features/*/index.ts",
-          category: "frontend-feature-public-api",
-        },
         { pattern: "drizzle.config.ts", category: "db-config" },
       ],
       "boundaries/elements": [
@@ -109,6 +105,11 @@ export default defineConfig([
         { type: "api-shared", pattern: "apps/api/shared/**" },
         { type: "frontend-test", pattern: "apps/frontend/test/**" },
         { type: "frontend-route", pattern: "apps/frontend/src/app" },
+        {
+          type: "frontend-feature-public-api",
+          pattern: "apps/frontend/src/features/*/index.ts",
+          capture: ["feature"],
+        },
         {
           type: "frontend-feature",
           pattern: "apps/frontend/src/features/*",
@@ -302,7 +303,7 @@ export default defineConfig([
               allow: {
                 to: [
                   { element: { type: "frontend-route" } },
-                  { file: { categories: "frontend-feature-public-api" } },
+                  { element: { type: "frontend-feature-public-api" } },
                   {
                     element: {
                       type: ["frontend-entity", "frontend-shared", "shared-package"],
@@ -321,7 +322,7 @@ export default defineConfig([
                       captured: { feature: "{{from.feature}}" },
                     },
                   },
-                  { file: { categories: "frontend-feature-public-api" } },
+                  { element: { type: "frontend-feature-public-api" } },
                   {
                     element: {
                       type: [
@@ -335,7 +336,7 @@ export default defineConfig([
               },
             },
             {
-              from: { file: { categories: "frontend-feature-public-api" } },
+              from: { element: { type: "frontend-feature-public-api" } },
               allow: {
                 to: [
                   {
