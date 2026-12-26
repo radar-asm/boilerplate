@@ -1,32 +1,52 @@
-# Incidente #01 — La IA se desbocó en `infra/` (y aun así dejó algo legible)
+# Boilerplate
 
-## Resumen del incidente
+TypeScript monorepo starter with a Bun workspace, a Next.js App Router frontend,
+and an API application.
 
-Un MVP entero generado por IA dejó el código legible y con buena separación de archivos en líneas generales, pero sin una frontera de arquitectura explícita y sin un ejemplo canónico en el boilerplate, el modelo empezó a meter lógica de negocio/aplicación dentro de `infra/` y a acoplar responsabilidades donde no correspondían.
+## Requirements
 
-No hubo colapso total ni código ilegible, pero sí el clásico desvío silencioso: cuando la IA no tiene una regla dura y un ejemplo de referencia claro, improvisa dónde poner cada cosa y mezcla capas.
+- Bun version from `.bun-version`.
+- Dependencies installed from the committed `bun.lock`.
 
-## Qué pasó exactamente
+## Getting started
 
-- El modelo separó archivos de forma razonable (lo cual rescata la estructura y permite reubicar piezas sin reescribir todo desde cero).
-- En `infra/` terminaron conviviendo detalles de persistencia/transacciones/eventos con orquestación de casos de uso y reglas de flujo.
-- Al faltar un ejemplo concreto de dónde vive cada capa y cómo se responden/parsean errores y salidas, el código quedó funcional y legible para un MVP, pero con fronteras difusas que hay que ordenar.
-
-## Lecciones para el boilerplate
-
-- **Una sola fuente de verdad + ejemplo real:** no alcanza con nombrar carpetas (`domain`, `http`, `infra`, `use-cases`); hay que dejar un ejemplo mínimo real y reglas claras de qué puede importar qué.
-- **Helpers de respuesta y error desde el día uno:** estandarizar el parseo/armado de respuestas y errores evita que la IA reimplemente formatos, códigos y tipos de error a mano en cada endpoint.
-- **Legibilidad no es arquitectura:** que un MVP escrito por IA sea legible y corra bien no significa que las fronteras estén limpias; hay que auditar y ajustar antes de escalar o copiar el patrón al siguiente proyecto.
-- **Iterar sin drama:** mover archivos entre capas para ordenar el boilerplate es parte normal del proceso cuando se aprende cómo se comporta el modelo sin guardrails estrictos.
-
-tengo que incoporar de entrada en la planificacion de las validaciones, cantidad de caracteres minimos y maximos puede haber
-
-```
-export const boundedString = (min: number, max: number) =>
-  z.string().trim().min(min).max(max);
-
-export const optionalBoundedString = (min: number, max: number) =>
-  z.string().trim().min(min).max(max).optional();
+```bash
+bun install
+bun run --filter @boilerplate/frontend dev
 ```
 
-tengo que armarle ya un errror handlers
+Open [http://localhost:3000](http://localhost:3000).
+
+The frontend starter includes:
+
+- Next.js App Router with a root layout.
+- Home route (`/`) and example route (`/about`).
+- Shared navigation using `next/link`.
+- Global styles, metadata, and a 404 page.
+- TypeScript path alias `@/*` mapped to `src/*`.
+
+## Frontend structure
+
+See [apps/frontend/src/README.md](apps/frontend/src/README.md) for the route
+layout and guidance on when to introduce `features/` and `shared/`.
+
+## Repository standards
+
+- [Architecture and engineering standards](docs/architecture.md)
+- [Agent instructions](AGENTS.md)
+- [Skills index](.agents/skills/README.md)
+
+The architecture document describes intended boundaries. ESLint enforces
+selected security and dependency constraints; it is not intended to dictate
+every implementation detail.
+
+## Useful commands
+
+```bash
+bun run --filter @boilerplate/frontend dev
+bun run --filter @boilerplate/frontend build
+bun run --filter @boilerplate/frontend typecheck
+bun run lint
+bun run test
+bun run verify
+```
