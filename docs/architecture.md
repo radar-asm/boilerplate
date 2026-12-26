@@ -81,73 +81,47 @@ to the module that owns their meaning.
 
 ## Frontend architecture
 
-The frontend uses a deliberately small `features + shared` structure. It does
-not adopt full Feature-Sliced Design and does not introduce a separate
-`entities` layer.
+The frontend uses the Next.js App Router with a small `app + features + shared`
+organization. Next.js owns URL routing through its file conventions; the
+repository does not add another routing abstraction.
 
 ```text
 apps/frontend/src/
   app/
-    <route>/
+    about/
       page.tsx
-      layout.tsx
+    globals.css
+    layout.tsx
+    not-found.tsx
+    page.tsx
   features/
     <feature>/
-      components/
-      hooks/
-      contexts/
-      providers/
-      services/
-      types/
-      utils/
-      index.ts (only when a deliberate public entry point is useful)
   shared/
-    components/
-      ui/
-    hooks/
-    contexts/
-    providers/
-    lib/
-    types/
-    utils/
 ```
 
-Create only the directories a feature actually needs. This tree describes
-available organizational options, not a requirement to create empty folders.
+- **`app/`** contains Next.js special files, route segments, metadata, and
+  route-level composition. A folder maps to a URL segment; `page.tsx` exposes
+  that route. Use Next.js conventions for layouts, loading, errors, and route
+  handlers when the application needs them.
+- **`features/<feature>/`** contains feature-specific UI and logic when a
+  feature grows beyond a small route component. Keep its implementation with
+  the feature that owns it.
+- **`shared/`** contains code reused across features that has no feature
+  ownership. Do not move code here merely because it might be reused later.
+- Create subdirectories such as `components/`, `hooks/`, or `services/`
+  only when there is a real need. The starter tree is an example, not a folder
+  checklist.
+- Server Components are the default. Add `"use client"` only to the smallest
+  component that needs state, effects, event handlers, or browser APIs.
+- Frontend data access follows the existing API boundary. Do not connect
+  frontend code directly to the database or import backend infrastructure.
+- Barrel files are optional. Use direct imports unless a deliberate public
+  entry point improves the module API.
 
-### Responsibilities
-
-- **`app/`** owns Next.js routing files, layouts, route metadata, loading and
-  error boundaries, and composition of feature-level UI. Keep route files thin;
-  move substantial behavior and feature UI into the owning feature.
-- **`features/<feature>/`** owns feature-specific components, hooks, context,
-  providers, services, types, and utilities. A feature should be understandable
-  without navigating through unrelated feature folders.
-- **Feature isolation** is the default: do not import implementation details from
-  another feature. If two features genuinely need the same capability, first
-  determine whether it is a generic shared capability or whether the domain
-  boundary is wrong. Do not create cross-feature dependency graphs by default.
-- **`shared/`** owns generic UI primitives and cross-cutting, domain-neutral
-  utilities, hooks, contexts, providers, and libraries. It must not contain
-  feature-specific business logic or depend on a feature.
-- **Hooks** live in a feature's `hooks/` directory or in `shared/hooks/` when
-  genuinely cross-cutting. Do not put custom hooks in `components/`.
-- **Contexts** are declared in `contexts/`; provider components live in
-  `providers/`. A small feature may keep a trivial context/provider together
-  until separation improves clarity.
-- **UI primitives** belong in `shared/components/ui/`. Components that express
-  business concepts or feature behavior stay inside their feature.
-- **Server Components** are the default. Add `"use client"` only at the smallest
-  boundary that needs browser APIs, state, effects, or event handlers.
-- **Data access** follows the existing API boundary. Frontend Server Components
-  and Server Actions may call server-side API/service modules, but must not
-  connect directly to the database or import backend infrastructure.
-- **Barrel files** are optional. Do not add `index.ts` files mechanically; use
-  direct imports unless a deliberate public entry point improves the module API.
-
-Do not create a new architectural layer, global registry, or shared abstraction
-without a concrete use case. Prefer a clear feature-local implementation over
-premature generalization.
+Keep route files focused, but do not extract trivial components or create
+architectural layers before the application needs them. For the concrete
+frontend starter layout and route example, see
+`apps/frontend/src/README.md`.
 
 ## Shared API contracts
 
