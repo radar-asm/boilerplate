@@ -46,7 +46,7 @@ renaming it.
 
 ## Files and directories
 
-- Use kebab-case for source filenames and directories.
+- Use kebab-case for project-authored source filenames and directories. Framework- or tool-required names such as `page.tsx`, `layout.tsx`, `route.ts`, `SKILL.md`, and `AGENTS.md` are explicit exceptions.
 - Prefer descriptive filenames such as `user-profile.tsx`,
   `use-user-session.ts`, or `format-scan-result.ts`.
 - Avoid ambiguous catch-all files such as `utils.ts`, `helpers.ts`, or
