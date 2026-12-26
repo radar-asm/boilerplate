@@ -178,7 +178,7 @@ Use `.agents/skills/naming-conventions/SKILL.md` as the detailed naming guide.
 - React components use PascalCase. Event props use `on<Event>`; internal event
   handlers use `handle<Event>`. Custom hooks use `use<Name>` only when they
   actually follow the Hooks rules.
-- Source files and directories use kebab-case. Prefer descriptive filenames over
+- Project-authored source files and directories use kebab-case; framework-required names such as `page.tsx` and `layout.tsx` are exceptions. Prefer descriptive filenames over
   generic names such as `utils.ts`, `helpers.ts`, or indiscriminate
   `index.ts` files.
 - REST resources use plural kebab-case nouns. HTTP methods express CRUD actions;
