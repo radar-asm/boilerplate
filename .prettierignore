@@ -1,9 +1,0 @@
-.agents/
-
-# Generated build output
-**/.next/
-**/dist/
-**/build/
-**/out/
-**/coverage/
-bun.lock

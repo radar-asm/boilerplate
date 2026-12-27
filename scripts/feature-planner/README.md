@@ -58,7 +58,8 @@ A missing optional area or unreadable directory produces a partial result, not a
 
 - Bun runtime (already required by this repository).
 - Node.js built-in filesystem and path modules.
-- No additional packages or network access.
+- The repository's existing `madge` development dependency, reused by `architecture-map` for dependency graphs and circular-dependency detection.
+- No new packages or network access.
 
 ## Limitations
 
