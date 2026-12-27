@@ -24,7 +24,7 @@ async function fixture() {
   await writeFile(join(root, "apps/api/http/orders/create-order.ts"),
     'import { saveOrder } from "./service";\nemit("order.created", payload);\n');
   await writeFile(join(root, "apps/api/http/orders/service.ts"),
-    'export async function saveOrder() { return db.transaction(async () => {}); }\non("order.created", handleOrder);\n');
+    'import "./create-order";\nexport async function saveOrder() { return db.transaction(async () => {}); }\non("order.created", handleOrder);\n');
   await writeFile(join(root, "apps/frontend/src/app/orders/page.tsx"),
     'export default function Page() { return <form />; }\n');
   await writeFile(join(root, "apps/api/http/orders/create-order.test.ts"),
@@ -118,6 +118,18 @@ describe("feature planner inspection scripts", () => {
       ], { encoding: "utf8" });
       expect(result.status).toBe(0);
       expect(JSON.parse(result.stdout).status).toBe("partial");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
+  test("architecture map detects circular dependencies using Madge", async () => {
+    const root = await fixture();
+    try {
+      const result = spawnSync("bun", [
+        "scripts/feature-planner/architecture-map.mjs", "--json", "--root", root,
+        "--scope", "apps/api"
+      ], { encoding: "utf8" });
+      const parsed = JSON.parse(result.stdout);
+      expect(parsed.findings.some(item => item.category === "circular-dependency")).toBe(true);
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 

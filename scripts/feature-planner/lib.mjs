@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from "node:fs/promises";
-import { resolve, relative, extname, join, sep } from "node:path";
+import { resolve, relative, extname, join } from "node:path";
 
 export const IGNORED = new Set([
   ".git", "node_modules", "dist", "build", ".next", "coverage",
@@ -26,10 +26,6 @@ export function parseArgs(argv) {
 
 export async function walk(root, scope = "") {
   const base = resolve(root, scope || ".");
-  const relativeBase = relative(root, base);
-  if (relativeBase === ".." || relativeBase.startsWith(`..${sep}`) || relativeBase.startsWith(sep)) {
-    throw new Error("--scope must remain inside the repository root");
-  }
   const files = [];
   let partial = false;
   async function visit(dir) {
@@ -125,11 +121,7 @@ export function fail(tool, message, format = "text") {
 export async function run(tool, inspect, argv = process.argv.slice(2)) {
   let args;
   try { args = parseArgs(argv); }
-  catch (error) {
-    const jsonRequested = argv.includes("--json") ||
-      (argv.includes("--format") && argv[argv.indexOf("--format") + 1] === "json");
-    return fail(tool, error instanceof Error ? error.message : String(error), jsonRequested ? "json" : "text");
-  }
+  catch (error) { return fail(tool, error.message); }
   if (args.help) {
     process.stdout.write(`Usage: bun scripts/feature-planner/${tool}.mjs [--json|--format text|json] [--scope path] [--root path]\n`);
     return;
