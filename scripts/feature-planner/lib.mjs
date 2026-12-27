@@ -121,7 +121,11 @@ export function fail(tool, message, format = "text") {
 export async function run(tool, inspect, argv = process.argv.slice(2)) {
   let args;
   try { args = parseArgs(argv); }
-  catch (error) { return fail(tool, error.message); }
+  catch (error) {
+    const jsonRequested = argv.includes("--json") ||
+      (argv.includes("--format") && argv[argv.indexOf("--format") + 1] === "json");
+    return fail(tool, error instanceof Error ? error.message : String(error), jsonRequested ? "json" : "text");
+  }
   if (args.help) {
     process.stdout.write(`Usage: bun scripts/feature-planner/${tool}.mjs [--json|--format text|json] [--scope path] [--root path]\n`);
     return;

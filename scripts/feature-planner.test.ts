@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, mkdir, readFile, rm, writeFile, stat } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -24,7 +24,7 @@ async function fixture() {
   await writeFile(join(root, "apps/api/http/orders/create-order.ts"),
     'import { saveOrder } from "./service";\nemit("order.created", payload);\n');
   await writeFile(join(root, "apps/api/http/orders/service.ts"),
-    'export async function saveOrder() { return db.transaction(async () => {}); }\n');
+    'export async function saveOrder() { return db.transaction(async () => {}); }\non("order.created", handleOrder);\n');
   await writeFile(join(root, "apps/frontend/src/app/orders/page.tsx"),
     'export default function Page() { return <form />; }\n');
   await writeFile(join(root, "apps/api/http/orders/create-order.test.ts"),
@@ -78,11 +78,46 @@ describe("feature planner inspection scripts", () => {
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 
-  test("invalid arguments fail with a non-zero exit code", () => {
+  test("invalid arguments fail with a non-zero exit code and JSON when requested", () => {
     const result = spawnSync("bun", [
-      "scripts/feature-planner/project-context.mjs", "--format", "yaml"
+      "scripts/feature-planner/project-context.mjs", "--json", "--format", "yaml"
     ], { encoding: "utf8" });
     expect(result.status).not.toBe(0);
+    expect(JSON.parse(result.stdout).status).toBe("failed");
+  });
+
+  test("missing optional scope is reported as partial rather than complete", async () => {
+    const root = await fixture();
+    try {
+      const result = spawnSync("bun", [
+        "scripts/feature-planner/project-context.mjs", "--json", "--root", root,
+        "--scope", "apps/missing"
+      ], { encoding: "utf8" });
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout).status).toBe("partial");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
+  test("empty repositories produce a partial inventory", async () => {
+    const root = await mkdtemp(join(tmpdir(), "feature-planner-empty-"));
+    try {
+      const result = spawnSync("bun", [
+        "scripts/feature-planner/project-context.mjs", "--json", "--root", root
+      ], { encoding: "utf8" });
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout).status).toBe("partial");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
+  test("event inventory links literal producer and consumer event names", async () => {
+    const root = await fixture();
+    try {
+      const result = spawnSync("bun", [
+        "scripts/feature-planner/event-inventory.mjs", "--json", "--root", root
+      ], { encoding: "utf8" });
+      const parsed = JSON.parse(result.stdout);
+      expect(parsed.findings.some(item => item.category === "producer-event-consumer-candidate")).toBe(true);
+    } finally { await rm(root, { recursive: true, force: true }); }
   });
 
   test("inspection does not modify fixture files", async () => {
