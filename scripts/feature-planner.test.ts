@@ -86,6 +86,18 @@ describe("feature planner inspection scripts", () => {
     expect(JSON.parse(result.stdout).status).toBe("failed");
   });
 
+  test("scope traversal outside the repository is rejected", async () => {
+    const root = await fixture();
+    try {
+      const result = spawnSync("bun", [
+        "scripts/feature-planner/project-context.mjs", "--json", "--root", root,
+        "--scope", "../"
+      ], { encoding: "utf8" });
+      expect(result.status).not.toBe(0);
+      expect(JSON.parse(result.stdout).status).toBe("failed");
+    } finally { await rm(root, { recursive: true, force: true }); }
+  });
+
   test("missing optional scope is reported as partial rather than complete", async () => {
     const root = await fixture();
     try {

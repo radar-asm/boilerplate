@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from "node:fs/promises";
-import { resolve, relative, extname, join } from "node:path";
+import { resolve, relative, extname, join, sep } from "node:path";
 
 export const IGNORED = new Set([
   ".git", "node_modules", "dist", "build", ".next", "coverage",
@@ -26,6 +26,10 @@ export function parseArgs(argv) {
 
 export async function walk(root, scope = "") {
   const base = resolve(root, scope || ".");
+  const relativeBase = relative(root, base);
+  if (relativeBase === ".." || relativeBase.startsWith(`..${sep}`) || relativeBase.startsWith(sep)) {
+    throw new Error("--scope must remain inside the repository root");
+  }
   const files = [];
   let partial = false;
   async function visit(dir) {
